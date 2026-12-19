@@ -16,12 +16,15 @@ textarea{font-size:11px;resize:none}
 #q{width:min(90vw,340px);image-rendering:pixelated;border-radius:8px}
 #pl{white-space:pre;line-height:1.6}
 h1,h2,p{margin:4px 0}
+#rot{position:fixed;inset:0;z-index:99;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:22px;line-height:1.6}
+@media (orientation:landscape) and (pointer:coarse){#rot{display:flex}}
 input[type=range]{padding:0}#ps{font-size:13px;opacity:.9;white-space:pre-line;max-width:340px}
 #tm{display:flex;gap:8px;width:100%;max-width:340px}#tm button{flex:1;opacity:.5}#tm button.sel{opacity:1;outline:3px solid #fff}
 </style></head><body>
 <video id="v" playsinline muted autoplay></video>
 <canvas id="c"></canvas>
 <div id="m"></div>
+<div id="rot"><div style="font-size:56px">📱</div>Gira el móvil a vertical<br><small>Este juego solo funciona en vertical</small></div>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -12452,7 +12455,7 @@ function drawGunSprite(w,h,team){
   const smooth=(c,pts)=>{c.beginPath();const n=pts.length;c.moveTo((pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2);
     for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}c.closePath()};
   const poly=(c,pts)=>{c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1]);c.closePath()};
-  const SK=[[0,'#7a4a33'],[.2,'#c58b65'],[.5,'#e6b08c'],[.78,'#c48a64'],[1,'#6f4330']];
+  const SK=[[0,'#5f3d2d'],[.18,'#b27d5d'],[.48,'#d9a583'],[.78,'#b98062'],[1,'#573727']];
 
   const finger=(c,x1,y1,x2,y2,w1,w2,o={})=>{
     const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,wm=(w1+w2)/2,mx=(x1+x2)/2,my=(y1+y2)/2;
@@ -12493,9 +12496,15 @@ function drawGunSprite(w,h,team){
     a.save();a.beginPath();a.ellipse(x,y,r,r*.82,.5,0,7);a.fillStyle=rad(a,x-8,y-8,2,r*1.2,[[0,'#f0c5a3'],[.6,'#cf966f'],[1,'#86543c']]);a.fill();a.clip();
     a.strokeStyle='rgba(88,44,26,.55)';a.lineWidth=1.5;for(let k=-1;k<=1;k++){a.beginPath();a.moveTo(x-r*.7,y+k*5-r*.2);a.quadraticCurveTo(x,y+k*5-r*.35,x+r*.7,y+k*5-r*.2);a.stroke()}a.restore()}
   grain(a);
+  a.save();smooth(a,[[462,742],[548,694],[640,704],[640,830],[404,830],[420,786]]);
+  a.fillStyle=lin(a,420,700,640,830,[[0,'#2d333b'],[.5,'#1b1f25'],[1,'#0b0d10']]);a.fill();a.clip();
+  for(let i=0;i<7;i++){a.strokeStyle=i%2?'rgba(255,255,255,.07)':'rgba(0,0,0,.45)';a.lineWidth=i%2?3:5;a.beginPath();a.moveTo(430+i*30,745);a.quadraticCurveTo(455+i*30,785,436+i*36,830);a.stroke()}
+  a.strokeStyle='rgba(255,255,255,.16)';a.lineWidth=2.5;a.beginPath();a.moveTo(462,742);a.quadraticCurveTo(548,694,640,704);a.stroke();
+  a.restore();
 
   /* capa B: pulgar sobre el chasis */
   const B=mk(w,h),b=B.getContext('2d');
+  for(const y of [572,630,690])finger(b,336,y+14,208,y-8,54,48,{nail:true,creases:[.52]});
   finger(b,352,742,238,440,100,46,{nail:true,creases:[.5]});
 grain(b);
   b.globalCompositeOperation='destination-out'; // la base del pulgar se funde con el dorso de la mano
@@ -12760,10 +12769,14 @@ async function accept(t){
 }
 
 /* ---------- Pantallas ---------- */
+function goFull(){ // pantalla completa + bloqueo en vertical (Android/Chrome); en otros navegadores solo se muestra el aviso al girar
+  try{const e=document.documentElement,p=e.requestFullscreen?e.requestFullscreen({navigationUI:'hide'}):Promise.reject();
+    p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait')).catch(()=>{})}catch(e){}
+}
 function intro(){
   mode='menu';m.className='';m.style.display='flex';
   m.innerHTML='<h1>🔫 LASER TAG AR</h1><p>Necesito permisos de <b>cámara</b>, <b>ubicación (GPS)</b> y <b>sensores de movimiento</b>.</p><button id="pm">Conceder permisos y empezar</button><div id="ps"></div>';
-  $('pm').onclick=async()=>{$('pm').disabled=true;await boot();menu()};
+  $('pm').onclick=async()=>{$('pm').disabled=true;goFull();await boot();menu()};
 }
 setInterval(()=>{
   const p=$('ps');if(!p)return;const ok=performance.now()-oriOK<1500;
@@ -12883,14 +12896,17 @@ function drawGun(now){
   sway.x=Math.max(-50,Math.min(50,sway.x*.86-dyw*K*.5));sway.y=Math.max(-40,Math.min(40,sway.y*.86+dp*K*.5)); // la mano se retrasa al girar
   const rc=Math.max(0,1-(now-lastShotT)/200),rl=now<reloadAt?Math.sin(Math.PI*Math.min(1,1-(reloadAt-now)/1500)):0;
   const ox=W-640*sc*.90+sway.x,oy=H*1.01-760*sc+sway.y+Math.sin(now/900)*4+rl*H*.28+rc*18*sc;
-  g.save();g.translate(ox,oy);g.translate(400*sc,650*sc);g.rotate(-rc*.05+rl*.3);g.scale(1+rc*.05,1+rc*.05);g.translate(-400*sc,-650*sc);
+  const PX=330,PY=608,px=ox+PX*sc,py=oy+PY*sc; // pivote: alza trasera
+  const aim=(Math.atan2(H/2-py,W/2-px)-Math.atan2(oy+192*sc-py,ox+316*sc-px))*(1-rl); // gira el arma para que la boca mire a la mira
+  const rot=aim-rc*.05+rl*.3,s2=1+rc*.05;
+  g.save();g.translate(px,py);g.rotate(rot);g.scale(s2,s2);g.translate(-PX*sc,-PY*sc);
   g.drawImage(gunCv,0,0,640*sc,760*sc);
   g.save();g.scale(sc,sc);g.textAlign='center';g.font='bold 46px monospace'; // pantalla de munición en la corredera
   const txt=now<reloadAt?'--':String(ammo);g.fillStyle=ammo<=3?'#ff5b5b':'#46f0ff';g.shadowColor=g.fillStyle;g.shadowBlur=14;g.fillText(txt,320,455);g.restore();
   g.restore();
   const age=now-lastShotT;
   if(age<120){ // destello y rayo láser
-    const mx=ox+316*sc,my=oy+192*sc,a=1-age/120,col=TEAM[me.tm].c;
+    const vx=(316-PX)*sc,vy=(192-PY)*sc,mx=px+s2*(vx*Math.cos(rot)-vy*Math.sin(rot)),my=py+s2*(vx*Math.sin(rot)+vy*Math.cos(rot)),a=1-age/120,col=TEAM[me.tm].c;
     g.save();g.globalAlpha=a;g.lineCap='round';g.shadowColor=col;g.shadowBlur=18;
     g.strokeStyle=col;g.lineWidth=7;g.beginPath();g.moveTo(mx,my);g.lineTo(W/2,H/2);g.stroke();
     g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();
