@@ -12913,6 +12913,8 @@ async function scanQRs(){
       return {qr:+m[1],x,y,w:rw,h:rh,cx:x+rw/2,cy:y+rh/2,raw:c.rawValue};
     }).filter(Boolean);
   }catch(e){}
+}
+
 async function fire(){
   const t=performance.now();
   if(mode!=='play'||gameEnded||hp<=0||t<reloadAt||t<nextShot)return;
@@ -13113,4 +13115,4 @@ function draw(now){
 }
 (function loop(now){update(now);draw(now);requestAnimationFrame(loop)})(0);
 intro();
-</script></body></html>
+</script></body></htmL>
