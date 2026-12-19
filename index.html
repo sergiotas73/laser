@@ -12806,7 +12806,7 @@ function indoorMenu(){
     '<button id="bk" class="g">Atrás</button>';
   $('qrid').value=qrId;$('qrl').textContent='JUGADOR:'+qrId;
   $('qrid').oninput=e=>{qrId=+e.target.value;$('qrl').textContent='JUGADOR:'+qrId};
-  const go=f=>async()=>{me.name=$('nm').value.trim()||('J'+me.id.slice(0,3));await boot();f()};
+  const go=f=>async()=>{await boot();f()};
   $('ic').onclick=go(()=>{isHost=true;gps();lobby()});
   $('ij').onclick=go(()=>{isHost=false;gps();joinScreen()});
   $('bk').onclick=()=>{indoorMode=false;menu()};
@@ -13115,4 +13115,4 @@ function draw(now){
 }
 (function loop(now){update(now);draw(now);requestAnimationFrame(loop)})(0);
 intro();
-</script></body></htmL>
+</script></body></html>
